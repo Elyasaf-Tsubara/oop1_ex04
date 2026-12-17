@@ -20,6 +20,7 @@ public:
     bool canMoveTo(const Location& location) const;
     bool tryEnterForPlayer(const Location& location);
     bool collectDiamond(const Location& location);
+    bool collectGift(const Location& location);
     int getRemainingDiamonds() const;
     std::vector<Location> getDiamondLocations() const;
     bool hasDiamondAt(const Location& location) const;

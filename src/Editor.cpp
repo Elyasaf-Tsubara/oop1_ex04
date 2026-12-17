@@ -29,6 +29,20 @@ std::optional<digger::Move> gameMove(sf::Keyboard::Key key)
     }
 }
 
+std::string_view giftText(digger::Gift gift)
+{
+    using Gift = digger::Gift;
+    switch (gift)
+    {
+    case Gift::Points20: return "קיבלתם 20 נקודות!";
+    case Gift::Points50: return "קיבלתם 50 נקודות!";
+    case Gift::Life1:    return "קיבלתם עוד חיים!";
+    case Gift::Life2:    return "קיבלתם עוד שני חיים!";
+    case Gift::Empty:    return "איזה באסה, המתנה ריקה. לפחות הקופסה יפה!";
+    default:             return {};
+    }
+}
+
 std::string gameStatus(const digger::Controller& game)
 {
     using Outcome = digger::Outcome;
@@ -146,6 +160,17 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
         mode.setFillColor(sf::Color(65, 42, 31));
         editorUi::placeText(mode, width_ / 2.f, 129.f, 0.5f);
         window.draw(mode);
+        if (shownGift_ != digger::Gift::None &&
+            giftClock_.getElapsedTime() < sf::milliseconds(2800)) {
+            sf::Text gift(font_, editorUi::utf8(giftText(shownGift_)), 19);
+            gift.setFillColor(sf::Color(70, 40, 22));
+            const float center = width_ / 2.f;
+            const float wide = gift.getLocalBounds().size.x + 44.f;
+            editorUi::roundedBox(window, center - wide / 2.f, 162.f, wide,
+                                  35.f, 15.f, sf::Color(255, 224, 160));
+            editorUi::placeText(gift, center, 166.f, 0.5f);
+            window.draw(gift);
+        }
     }
 
     if (!game_ && tile_ > 2 && mouse.x >= left_ && mouse.y >= top_) {
@@ -263,13 +288,17 @@ void Editor::run()
                 return;
             }
             dragging = false;
+            shownGift_ = digger::Gift::None;
             game_.emplace(board_); // משחקים על עותק, בלי לשנות את העורך.
         });
         std::vector<Button> playButtons;
         playButtons.emplace_back("חזרה לעורך", 24, 27, 131, '\0',
                                  [this] { game_.reset(); });
         playButtons.emplace_back("התחלה מחדש", 165, 27, 133, '\0',
-                                 [this] { game_.emplace(board_); });
+                                 [this] {
+                                     shownGift_ = digger::Gift::None;
+                                     game_.emplace(board_);
+                                 });
 
         while (window.isOpen()) {
             while (const auto event = window.pollEvent()) {
@@ -281,8 +310,14 @@ void Editor::run()
                 if (game_) {
                     if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
                         if (key->code == sf::Keyboard::Key::Escape) game_.reset();
-                        else if (const auto move = gameMove(key->code))
+                        else if (const auto move = gameMove(key->code)) {
                             game_->takeTurn(*move);
+                            const auto reward = game_->lastGift();
+                            if (reward != digger::Gift::None) {
+                                shownGift_ = reward;
+                                giftClock_.restart();
+                            }
+                        }
                     }
                     if (const auto* click =
                             event->getIf<sf::Event::MouseButtonPressed>())

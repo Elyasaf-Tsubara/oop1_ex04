@@ -22,6 +22,8 @@ private:
     std::string status_ = "בחרו כלי ולחצו על הלוח";
     std::string missingPlayerMessage_;
     std::optional<digger::Controller> game_;
+    digger::Gift shownGift_ = digger::Gift::None;
+    sf::Clock giftClock_;
     int tile_ = 36;
     int left_ = 20;
     int top_ = 148;

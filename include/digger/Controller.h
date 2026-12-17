@@ -1,10 +1,12 @@
 #pragma once
 
 #include "digger/Stage.h"
+#include <random>
 
 namespace digger {
 enum class Move { Up, Down, Left, Right, Wait };
 enum class Outcome { Playing, Caught, Won, Lost };
+enum class Gift { None, Points20, Points50, Life1, Life2, Empty };
 
 class Controller
 {
@@ -21,6 +23,7 @@ public:
     int score() const { return m_score; }
     int diamondsCollected() const { return m_diamondsCollected; }
     Outcome outcome() const { return m_outcome; }
+    Gift lastGift() const { return m_lastGift; }
 
 private:
     struct Monster
@@ -38,6 +41,8 @@ private:
     int m_score = 0;
     int m_diamondsCollected = 0;
     Outcome m_outcome = Outcome::Playing;
+    Gift m_lastGift = Gift::None;
+    std::mt19937 m_rng{std::random_device{}()};
 
     bool hasMonsterAt(const Location& location) const;
     void resetMonsters();
@@ -53,5 +58,6 @@ private:
         const std::vector<std::vector<int>>& playerDistances) const;
     bool moveMonsters(const Location& player, const Location& playerHeading);
     void finishLevel();
+    void openGift();
 };
 } // namespace digger

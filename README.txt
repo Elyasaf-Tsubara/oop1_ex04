@@ -73,7 +73,8 @@ one cell and Space advances a turn without moving. Escape returns to the
 editor. The original exercise 2 movement, monster rules, three lives, and
 scoring are reused for the editor's single rectangular stage. Since this
 file format has no stone quota, the number of stones on the board is used.
-The Digger removes gifts when stepping on them; gifts do not add points.
+The Digger opens gifts by stepping on them. A box awards 20 or 50 points,
+one or two lives, or is empty. The result is shown above the board.
 include/digger/ and src/digger/: play snapshot and original game mechanics.
 The private course submission includes the required student details; this
 public source tree intentionally omits student IDs.

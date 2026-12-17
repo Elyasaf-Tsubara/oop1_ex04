@@ -86,12 +86,16 @@ bool Stage::tryEnterForPlayer(const Location& location)
         cell = ' ';
         --m_remainingStones;
     }
-    // Collect gifts on entry without changing the exercise 2 score.
-    else if (cell == '+')
-    {
-        cell = ' ';
-    }
     return cell != '#';
+}
+
+bool Stage::collectGift(const Location& location)
+{
+    if (!isInside(location)) return false;
+    auto& cell = m_board[location.row][location.col];
+    if (cell != '+') return false;
+    cell = ' ';
+    return true;
 }
 
 // ------------------------------------------------------------
