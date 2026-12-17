@@ -1,7 +1,7 @@
 #include "Button.h"
+#include "EditorUi.h"
 #include "GameObject.h"
 
-#include <algorithm>
 #include <utility>
 
 Button::Button(std::string title, int x, int y, int width, char symbol,
@@ -23,22 +23,23 @@ void Button::draw(sf::RenderTarget& target, const sf::Font& font,
 {
     const bool tool = symbol_ != '\0';
     const bool selected = tool && symbol_ == selectedTool;
+    const bool primary = !tool && title_ == "שמירת שלב";
     if (tool) {
         const float center = x_ + width_ / 2.f;
         sf::CircleShape background(31.f);
         background.setPosition({center - 31.f, static_cast<float>(y_)});
-        background.setFillColor(selected ? sf::Color(157, 107, 73) : sf::Color(250, 241, 228));
+        background.setFillColor(selected ? sf::Color(157, 107, 73) : sf::Color(250, 241, 228, 230));
         background.setOutlineThickness(2.f);
         background.setOutlineColor(selected ? sf::Color(112, 70, 44) : sf::Color::White);
         target.draw(background);
     } else {
-        sf::RectangleShape background({static_cast<float>(width_), 52.f});
-        background.setPosition({static_cast<float>(x_), static_cast<float>(y_)});
-        background.setFillColor(title_ == "שמירת שלב" ? sf::Color(92, 55, 38) :
-                                                       sf::Color(239, 222, 200));
-        background.setOutlineThickness(1.f);
-        background.setOutlineColor(sf::Color::White);
-        target.draw(background);
+        const auto x = static_cast<float>(x_), y = static_cast<float>(y_);
+        const auto width = static_cast<float>(width_);
+        editorUi::roundedBox(target, x, y, width, 52.f, 24.f,
+                             primary ? sf::Color(99, 59, 40) : sf::Color(239, 222, 200, 225),
+                             primary ? sf::Color(136, 89, 62) : sf::Color(255, 249, 239));
+        editorUi::roundedBox(target, x + 5.f, y + 3.f, width - 10.f, 23.f, 11.f,
+                             sf::Color(255, 246, 230, primary ? 28 : 78));
     }
 
     const bool hasPicture = symbol_ == '/' || symbol_ == '!' || symbol_ == 'D' ||
@@ -56,10 +57,9 @@ void Button::draw(sf::RenderTarget& target, const sf::Font& font,
         target.draw(cross);
     }
 
-    sf::Text text(font, sf::String::fromUtf8(title_.begin(), title_.end()), tool ? 15 : 18);
-    text.setFillColor(!tool && title_ == "שמירת שלב" ? sf::Color::White :
+    sf::Text text(font, editorUi::utf8(title_), tool ? 15 : 18);
+    text.setFillColor(primary ? sf::Color::White :
                                                    sf::Color(65, 42, 31));
-    text.setPosition({x_ + (width_ - text.getLocalBounds().size.x) / 2.f,
-                      static_cast<float>(y_ + (tool ? 64 : 14))});
+    editorUi::placeText(text, x_ + width_ / 2.f, static_cast<float>(y_ + (tool ? 64 : 14)), 0.5f);
     target.draw(text);
 }

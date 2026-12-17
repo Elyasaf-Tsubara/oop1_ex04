@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "EditorUi.h"
 #include "BoardInput.h"
 #include "GameObject.h"
 
@@ -25,34 +26,6 @@ void drawBox(sf::RenderTarget& target, float x, float y, float width, float heig
     target.draw(shape);
 }
 
-void drawRoundedBox(sf::RenderTarget& target, float x, float y, float width,
-                    float height, float radius, sf::Color color)
-{
-    drawBox(target, x + radius, y, width - 2 * radius, height, color);
-    drawBox(target, x, y + radius, width, height - 2 * radius, color);
-    for (float cx : {x + radius, x + width - radius})
-        for (float cy : {y + radius, y + height - radius}) {
-            sf::CircleShape corner(radius);
-            corner.setPosition({cx - radius, cy - radius});
-            corner.setFillColor(color);
-            target.draw(corner);
-        }
-}
-
-void drawText(sf::RenderTarget& target, const sf::Font& font,
-              const std::string& value, float x, float y,
-              unsigned size, sf::Color color)
-{
-    sf::Text text(font, value, size);
-    text.setFillColor(color);
-    text.setPosition({x, y});
-    target.draw(text);
-}
-
-sf::String hebrew(const std::string& utf8)
-{
-    return sf::String::fromUtf8(utf8.begin(), utf8.end());
-}
 } // namespace
 
 Editor::Editor(Board board) : board_(std::move(board))
@@ -92,18 +65,18 @@ bool Editor::editAt(sf::Vector2i point, char symbol)
 void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
                    const std::vector<Button>& buttons) const
 {
-    drawRoundedBox(window, 12, 10, static_cast<float>(width_ - 24), 86, 24,
-                   sf::Color(250, 244, 233, 230));
-    drawRoundedBox(window, 12, 105, static_cast<float>(width_ - 24), 92, 26,
-                   sf::Color(250, 244, 233, 210));
-    sf::Text heading(font_, hebrew("עורך השלבים של נתנאל ואליסף"), 23);
+    editorUi::roundedBox(window, 12, 10, static_cast<float>(width_ - 24), 86, 24,
+                   sf::Color(250, 244, 233, 230), sf::Color(255, 249, 239));
+    editorUi::roundedBox(window, 12, 105, static_cast<float>(width_ - 24), 92, 26,
+                   sf::Color(250, 244, 233, 210), sf::Color(255, 249, 239));
+    sf::Text heading(font_, editorUi::utf8(editorUi::title), 23);
     heading.setFillColor(sf::Color(65, 42, 31));
-    heading.setPosition({static_cast<float>(width_) - heading.getLocalBounds().size.x - 28, 22.f});
+    editorUi::placeText(heading, width_ - 28.f, 22.f, 1.f);
     window.draw(heading);
-    sf::Text dimensions(font_, hebrew("שורות: " + std::to_string(board_.rows()) +
+    sf::Text dimensions(font_, editorUi::utf8("שורות: " + std::to_string(board_.rows()) +
                                     "   עמודות: " + std::to_string(board_.columns())), 15);
     dimensions.setFillColor(sf::Color(117, 86, 64));
-    dimensions.setPosition({static_cast<float>(width_) - dimensions.getLocalBounds().size.x - 28, 58.f});
+    editorUi::placeText(dimensions, width_ - 28.f, 58.f, 1.f);
     window.draw(dimensions);
 
     for (const Button& button : buttons)
@@ -113,9 +86,8 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
         for (int column = 0; column < board_.columns(); ++column) {
             const float x = static_cast<float>(left_ + column * tile_);
             const float y = static_cast<float>(top_ + row * tile_);
-            drawRoundedBox(window, x, y, static_cast<float>(tile_),
-                           static_cast<float>(tile_),
-                           std::min(5.f, tile_ / 4.f), sf::Color(247, 239, 226));
+            const float cellSize = static_cast<float>(tile_ - (tile_ >= 4 ? 1 : 0));
+            drawBox(window, x, y, cellSize, cellSize, sf::Color(247, 239, 226));
             GameObject(board_.at(row, column)).draw(
                 window, sprites_, x, y, static_cast<float>(tile_)); // תמונת האובייקט
         }
@@ -155,10 +127,9 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
     drawBox(window, 0, static_cast<float>(height_ - footerHeight),
             static_cast<float>(width_), static_cast<float>(footerHeight),
             sf::Color(96, 65, 47));
-    sf::Text status(font_, hebrew(status_), 15);
+    sf::Text status(font_, editorUi::utf8(status_), 15);
     status.setFillColor(sf::Color(255, 246, 232));
-    status.setPosition({static_cast<float>(width_) - status.getLocalBounds().size.x - 25,
-                        static_cast<float>(height_ - 35)});
+    editorUi::placeText(status, width_ - 25.f, height_ - 35.f, 1.f);
     window.draw(status);
 
     if (missingPlayerMessage_) {
@@ -166,17 +137,17 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
                 sf::Color(0, 0, 0, 165));
         const float center = width_ / 2.f;
         const float y = height_ / 2.f;
-        drawRoundedBox(window, center - 235, y - 95, 470, 190, 23,
+        editorUi::roundedBox(window, center - 235, y - 95, 470, 190, 23,
                        sf::Color(250, 241, 227));
-        sf::Text message(font_, hebrew("כדי לשמור, יש להוסיף שחקן ללוח"), 22);
+        sf::Text message(font_, editorUi::utf8("כדי לשמור, יש להוסיף שחקן ללוח"), 22);
         message.setFillColor(sf::Color(65, 42, 31));
-        message.setPosition({center - message.getLocalBounds().size.x / 2.f, y - 56});
+        editorUi::placeText(message, center, y - 56.f, 0.5f);
         window.draw(message);
-        drawRoundedBox(window, center - 70, y + 12, 140, 48, 21,
+        editorUi::roundedBox(window, center - 70, y + 12, 140, 48, 21,
                        sf::Color(92, 55, 38));
-        sf::Text back(font_, hebrew("חזור"), 22);
+        sf::Text back(font_, editorUi::utf8("חזור"), 22);
         back.setFillColor(sf::Color::White);
-        back.setPosition({center - back.getLocalBounds().size.x / 2.f, y + 20});
+        editorUi::placeText(back, center, y + 20.f, 0.5f);
         window.draw(back);
     }
 }
@@ -186,7 +157,7 @@ void Editor::run()
     for (;;) {
         calculateLayout(); // התאמת גודל החלון ללוח
         sf::RenderWindow window(sf::VideoMode({width_, height_}),
-                                hebrew("עורך השלבים של נתנאל ואליסף"),
+                                editorUi::utf8(editorUi::title),
                                 sf::Style::Titlebar | sf::Style::Close);
         window.setFramerateLimit(60);
         bool requestNew = false;
@@ -301,7 +272,7 @@ void Editor::run()
             }
             if (!window.isOpen()) break;
             const sf::Vector2i mouse = sf::Mouse::getPosition(window);
-            const bool overBoard = !missingPlayerMessage_ &&
+            const bool overBoard = tile_ > 2 && !missingPlayerMessage_ &&
                 mouse.x >= left_ && mouse.y >= top_ &&
                 mouse.x < left_ + board_.columns() * tile_ &&
                 mouse.y < top_ + board_.rows() * tile_;
