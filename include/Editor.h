@@ -16,7 +16,7 @@ private:
     sf::Font font_;
     sf::Texture sprites_; // כל התמונות נטענות פעם אחת
     char selected_ = '#';
-    std::string status_ = "Choose a tool, then click a tile";
+    std::string status_ = "בחרו כלי ולחצו על הלוח";
     bool missingPlayerMessage_ = false;
     int tile_ = 36;
     int left_ = 20;

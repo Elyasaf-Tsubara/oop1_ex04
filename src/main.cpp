@@ -17,7 +17,7 @@ int main()
             Editor(Board(rows, columns)).run();
         }
     } catch (const std::exception& error) {
-        std::cerr << "Error: " << error.what() << '\n';
+        std::cerr << "שגיאה: " << error.what() << '\n';
         return 1;
     }
     return 0;
