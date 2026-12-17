@@ -3,7 +3,7 @@
 #include <string>
 
 void GameObject::draw(sf::RenderTarget& target, const sf::Texture& sprites,
-                      float x, float y, float size) const
+                      float x, float y, float size, std::uint8_t opacity) const
 {
     constexpr int imageSize = 512; // גודל תמונה אחת בקובץ
     constexpr int imagesPerRow = 3; // מספר התמונות בשורה
@@ -18,5 +18,6 @@ void GameObject::draw(sf::RenderTarget& target, const sf::Texture& sprites,
     sf::Sprite picture(sprites, area); // תמונה זמנית שנוצרת בזמן הציור
     picture.setPosition({x, y});
     picture.setScale({size / imageSize, size / imageSize});
+    picture.setColor(sf::Color(255, 255, 255, opacity));
     target.draw(picture);
 }

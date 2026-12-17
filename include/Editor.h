@@ -2,22 +2,26 @@
 
 #include "Board.h"
 #include "Button.h"
+#include "digger/Controller.h"
 #include <SFML/Graphics.hpp>
+#include <optional>
 #include <string>
 #include <vector>
 
 class Editor {
 public:
-    explicit Editor(Board board);
+    Editor(Board board, const std::filesystem::path& directory);
     void run();
 
 private:
     Board board_;
+    std::filesystem::path boardFile_;
     sf::Font font_;
     sf::Texture sprites_; // כל התמונות נטענות פעם אחת
     char selected_ = '#';
     std::string status_ = "בחרו כלי ולחצו על הלוח";
-    bool missingPlayerMessage_ = false;
+    std::string missingPlayerMessage_;
+    std::optional<digger::Controller> game_;
     int tile_ = 36;
     int left_ = 20;
     int top_ = 148;

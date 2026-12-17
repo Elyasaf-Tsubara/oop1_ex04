@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <utility>
@@ -9,8 +10,8 @@ class Board {
 public:
     Board(int rows, int columns);
 
-    static std::optional<Board> load(const std::string& filename);
-    bool save(const std::string& filename) const;
+    static std::optional<Board> load(const std::filesystem::path& filename);
+    bool save(const std::filesystem::path& filename) const;
 
     int rows() const { return static_cast<int>(cells_.size()); }
     int columns() const { return static_cast<int>(cells_.front().size()); }

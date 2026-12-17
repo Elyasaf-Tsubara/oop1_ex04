@@ -11,7 +11,7 @@ Board::Board(int rows, int columns)
     cells_.assign(rows, std::string(columns, ' ')); // לוח ריק בגודל המבוקש
 }
 
-std::optional<Board> Board::load(const std::string& filename)
+std::optional<Board> Board::load(const std::filesystem::path& filename)
 {
     std::ifstream input(filename);
     if (!input) return std::nullopt;
@@ -38,7 +38,7 @@ std::optional<Board> Board::load(const std::string& filename)
     return board;
 }
 
-bool Board::save(const std::string& filename) const
+bool Board::save(const std::filesystem::path& filename) const
 {
     if (!hasPlayer()) return false; // אין שמירה ללא שחקן
     std::ofstream output(filename, std::ios::trunc);

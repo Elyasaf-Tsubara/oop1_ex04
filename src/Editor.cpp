@@ -14,6 +14,35 @@ constexpr int toolbarHeight = 205;
 constexpr int footerHeight = 48;
 constexpr std::array<char, 7> toolOrder = {'/', '!', 'D', '#', '@', '+', 'E'};
 
+std::optional<digger::Move> gameMove(sf::Keyboard::Key key)
+{
+    using Key = sf::Keyboard::Key;
+    using Move = digger::Move;
+    switch (key)
+    {
+    case Key::Up:    return Move::Up;
+    case Key::Down:  return Move::Down;
+    case Key::Left:  return Move::Left;
+    case Key::Right: return Move::Right;
+    case Key::Space: return Move::Wait;
+    default: return std::nullopt;
+    }
+}
+
+std::string gameStatus(const digger::Controller& game)
+{
+    using Outcome = digger::Outcome;
+    switch (game.outcome())
+    {
+    case Outcome::Caught: return "מפלצת תפסה אותך. ירד לך חיים אחד.";
+    case Outcome::Won:
+        return "השלב הושלם. יהלומים שנאספו: " +
+               std::to_string(game.diamondsCollected());
+    case Outcome::Lost:   return "נגמרו החיים. אפשר להתחיל מחדש או לחזור לעורך.";
+    default: return "זזים עם החצים. רווח מעביר תור בלי לזוז.";
+    }
+}
+
 void drawBox(sf::RenderTarget& target, float x, float y, float width, float height,
              sf::Color color, sf::Color border = sf::Color::Transparent,
              float borderWidth = 0.f)
@@ -28,11 +57,12 @@ void drawBox(sf::RenderTarget& target, float x, float y, float width, float heig
 
 } // namespace
 
-Editor::Editor(Board board) : board_(std::move(board))
+Editor::Editor(Board board, const std::filesystem::path& directory)
+    : board_(std::move(board)), boardFile_(directory / "Board.txt")
 {
-    if (!font_.openFromFile("resources/DejaVuSans.ttf"))
+    if (!font_.openFromFile(directory / "resources" / "DejaVuSans.ttf"))
         throw std::runtime_error("Missing resources/DejaVuSans.ttf");
-    if (!sprites_.loadFromFile("resources/digger_sprites.png"))
+    if (!sprites_.loadFromFile(directory / "resources" / "digger_sprites.png"))
         throw std::runtime_error("Missing resources/digger_sprites.png");
     sprites_.setSmooth(true); // ציור חד גם כשהתמונה מוקטנת
 }
@@ -73,8 +103,16 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
     heading.setFillColor(sf::Color(65, 42, 31));
     editorUi::placeText(heading, width_ - 28.f, 22.f, 1.f);
     window.draw(heading);
-    sf::Text dimensions(font_, editorUi::utf8("שורות: " + std::to_string(board_.rows()) +
-                                    "   עמודות: " + std::to_string(board_.columns())), 15);
+    const std::string metrics = game_
+        ? "ניקוד: " + std::to_string(game_->score()) +
+          "   חיים: " + std::to_string(game_->lives()) +
+          "   יהלומים שנותרו: " +
+          std::to_string(game_->stage().getRemainingDiamonds()) +
+          "   אבנים שנותרו: " +
+          std::to_string(game_->stage().getRemainingStoneAllowance())
+        : "שורות: " + std::to_string(board_.rows()) +
+          "   עמודות: " + std::to_string(board_.columns());
+    sf::Text dimensions(font_, editorUi::utf8(metrics), 15);
     dimensions.setFillColor(sf::Color(117, 86, 64));
     editorUi::placeText(dimensions, width_ - 28.f, 58.f, 1.f);
     window.draw(dimensions);
@@ -88,12 +126,29 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
             const float y = static_cast<float>(top_ + row * tile_);
             const float cellSize = static_cast<float>(tile_ - (tile_ >= 4 ? 1 : 0));
             drawBox(window, x, y, cellSize, cellSize, sf::Color(247, 239, 226));
-            GameObject(board_.at(row, column)).draw(
+            const char tile = game_ ? game_->stage().at(row, column) :
+                                      board_.at(row, column);
+            GameObject(tile).draw(
                 window, sprites_, x, y, static_cast<float>(tile_)); // תמונת האובייקט
         }
     }
 
-    if (tile_ > 2 && mouse.x >= left_ && mouse.y >= top_) {
+    if (game_) {
+        const auto drawActor = [&](digger::Location point, char symbol) {
+            GameObject(symbol).draw(window, sprites_,
+                static_cast<float>(left_ + point.col * tile_),
+                static_cast<float>(top_ + point.row * tile_),
+                static_cast<float>(tile_));
+        };
+        drawActor(game_->player(), '/');
+        game_->forEachMonster([&](digger::Location p) { drawActor(p, '!'); });
+        sf::Text mode(font_, editorUi::utf8("מצב משחק"), 24);
+        mode.setFillColor(sf::Color(65, 42, 31));
+        editorUi::placeText(mode, width_ / 2.f, 129.f, 0.5f);
+        window.draw(mode);
+    }
+
+    if (!game_ && tile_ > 2 && mouse.x >= left_ && mouse.y >= top_) {
         const int col = (mouse.x - left_) / tile_;
         const int row = (mouse.y - top_) / tile_;
         if (col < board_.columns() && row < board_.rows()) {
@@ -119,7 +174,7 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
                 const float previewSize = static_cast<float>(std::max(24, tile_));
                 GameObject(selected_).draw(window, sprites_,
                     mouse.x - previewSize / 2.f, mouse.y - previewSize / 2.f,
-                    previewSize);
+                    previewSize, 165);
             }
         }
     }
@@ -127,19 +182,19 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
     drawBox(window, 0, static_cast<float>(height_ - footerHeight),
             static_cast<float>(width_), static_cast<float>(footerHeight),
             sf::Color(96, 65, 47));
-    sf::Text status(font_, editorUi::utf8(status_), 15);
+    sf::Text status(font_, editorUi::utf8(game_ ? gameStatus(*game_) : status_), 15);
     status.setFillColor(sf::Color(255, 246, 232));
     editorUi::placeText(status, width_ - 25.f, height_ - 35.f, 1.f);
     window.draw(status);
 
-    if (missingPlayerMessage_) {
+    if (!missingPlayerMessage_.empty()) {
         drawBox(window, 0, 0, static_cast<float>(width_), static_cast<float>(height_),
                 sf::Color(0, 0, 0, 165));
         const float center = width_ / 2.f;
         const float y = height_ / 2.f;
         editorUi::roundedBox(window, center - 235, y - 95, 470, 190, 23,
                        sf::Color(250, 241, 227));
-        sf::Text message(font_, editorUi::utf8("כדי לשמור, יש להוסיף שחקן ללוח"), 22);
+        sf::Text message(font_, editorUi::utf8(missingPlayerMessage_), 22);
         message.setFillColor(sf::Color(65, 42, 31));
         editorUi::placeText(message, center, y - 56.f, 0.5f);
         window.draw(message);
@@ -160,6 +215,7 @@ void Editor::run()
                                 editorUi::utf8(editorUi::title),
                                 sf::Style::Titlebar | sf::Style::Close);
         window.setFramerateLimit(60);
+        window.setKeyRepeatEnabled(false); // לחיצה אחת שווה תור אחד
         bool requestNew = false;
         bool dragging = false;
         char dragSymbol = ' ';
@@ -188,30 +244,61 @@ void Editor::run()
             selected_ = 'E'; // מצב מחיקה מתמשך
             status_ = "לחצו או גררו כדי למחוק";
         });
-        buttons.emplace_back("לוח חדש", 200, 27, 160, '\0', [&] {
+        buttons.emplace_back("דף חלק", 156, 27, 118, '\0', [&] {
             requestNew = true;
             window.close(); // סוגרים לפני בקשת הממדים במסוף
         });
-        buttons.emplace_back("שמירת שלב", 24, 27, 165, '\0', [this] {
+        buttons.emplace_back("שמירת שלב", 24, 27, 122, '\0', [this] {
             if (!board_.hasPlayer()) {
-                missingPlayerMessage_ = true;
+                missingPlayerMessage_ = "כדי לשמור, יש להוסיף שחקן ללוח";
                 return; // משאיר את הקובץ הקודם ללא שינוי
             }
-            status_ = board_.save("Board.txt") ? "השלב נשמר בהצלחה" :
+            status_ = board_.save(boardFile_) ? "השלב נשמר בהצלחה" :
                                                 "לא ניתן לשמור את השלב";
         });
 
+        buttons.emplace_back("שחק", 284, 27, 99, '\0', [&] {
+            if (!board_.hasPlayer()) {
+                missingPlayerMessage_ = "כדי לשחק, יש להוסיף שחקן ללוח";
+                return;
+            }
+            dragging = false;
+            game_.emplace(board_); // משחקים על עותק, בלי לשנות את העורך.
+        });
+        std::vector<Button> playButtons;
+        playButtons.emplace_back("חזרה לעורך", 24, 27, 131, '\0',
+                                 [this] { game_.reset(); });
+        playButtons.emplace_back("התחלה מחדש", 165, 27, 133, '\0',
+                                 [this] { game_.emplace(board_); });
+
         while (window.isOpen()) {
             while (const auto event = window.pollEvent()) {
-                if (event->is<sf::Event::Closed>()) window.close();
+                if (event->is<sf::Event::Closed>()) {
+                    window.close();
+                    break;
+                }
+                if (event->is<sf::Event::FocusLost>()) dragging = false;
+                if (game_) {
+                    if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
+                        if (key->code == sf::Keyboard::Key::Escape) game_.reset();
+                        else if (const auto move = gameMove(key->code))
+                            game_->takeTurn(*move);
+                    }
+                    if (const auto* click =
+                            event->getIf<sf::Event::MouseButtonPressed>())
+                        if (click->button == sf::Mouse::Button::Left)
+                            for (const Button& button : playButtons)
+                                if (button.handleClick(click->position)) break;
+                    continue;
+                }
                 if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
                     if (key->code == sf::Keyboard::Key::Escape) {
-                        if (missingPlayerMessage_) missingPlayerMessage_ = false;
+                        if (!missingPlayerMessage_.empty()) missingPlayerMessage_.clear();
                         else window.close();
                     }
                 }
                 if (const auto* wheel = event->getIf<sf::Event::MouseWheelScrolled>()) {
-                    if (!missingPlayerMessage_ && wheel->wheel == sf::Mouse::Wheel::Vertical &&
+                    if (missingPlayerMessage_.empty() && wheel->wheel == sf::Mouse::Wheel::Vertical &&
                         wheel->delta != 0.f) {
                         auto it = std::find(toolOrder.begin(), toolOrder.end(), selected_);
                         int index = static_cast<int>(it - toolOrder.begin());
@@ -225,13 +312,13 @@ void Editor::run()
                     }
                 }
                 if (const auto* mouse = event->getIf<sf::Event::MouseButtonPressed>()) {
-                    if (missingPlayerMessage_) {
+                    if (!missingPlayerMessage_.empty()) {
                         const float center = width_ / 2.f;
                         const float y = height_ / 2.f;
                         if (mouse->button == sf::Mouse::Button::Left &&
                             mouse->position.x >= center - 70 && mouse->position.x < center + 70 &&
                             mouse->position.y >= y + 12 && mouse->position.y < y + 60)
-                            missingPlayerMessage_ = false;
+                            missingPlayerMessage_.clear();
                         continue;
                     }
                     if (mouse->button == sf::Mouse::Button::Left &&
@@ -251,7 +338,7 @@ void Editor::run()
                     }
                 }
                 if (const auto* mouse = event->getIf<sf::Event::MouseMoved>()) {
-                    if (dragging && !missingPlayerMessage_) {
+                    if (dragging && missingPlayerMessage_.empty()) {
                         const sf::Vector2i end = mouse->position;
                         const int dx = end.x - lastDragPosition.x;
                         const int dy = end.y - lastDragPosition.y;
@@ -272,13 +359,13 @@ void Editor::run()
             }
             if (!window.isOpen()) break;
             const sf::Vector2i mouse = sf::Mouse::getPosition(window);
-            const bool overBoard = tile_ > 2 && !missingPlayerMessage_ &&
+            const bool overBoard = !game_ && tile_ > 2 && missingPlayerMessage_.empty() &&
                 mouse.x >= left_ && mouse.y >= top_ &&
                 mouse.x < left_ + board_.columns() * tile_ &&
                 mouse.y < top_ + board_.rows() * tile_;
             window.setMouseCursorVisible(!overBoard);
             window.clear(sf::Color(228, 211, 188));
-            paint(window, mouse, buttons);
+            paint(window, mouse, game_ ? playButtons : buttons);
             window.display();
         }
         if (!requestNew) return;

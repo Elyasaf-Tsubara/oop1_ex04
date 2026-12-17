@@ -1,14 +1,14 @@
 Object-Oriented Programming and Software Engineering - Exercise 4
 
 Authors
-Elyasaf Tsubara, ID 208177907
-Netanel Markovsky, ID 214554875
+Elyasaf Tsubara
+Netanel Markovsky
 
 Overview
 A graphical editor for one Digger level. The top toolbar selects player,
 monster, diamond, wall, stone or gift. The selected tool remains active until
-another is chosen. ERASE deletes cells, NEW BOARD requests new dimensions in
-the console and creates a new blank board, and SAVE writes Board.txt. Right
+another is chosen. ERASE deletes cells, and the blank-page button asks for dimensions in
+the console before reopening a blank board. SAVE writes Board.txt. Right
 click also erases a cell. Escape or the window close button exits.
 
 Files created
@@ -53,12 +53,12 @@ spaces at the end of lines. Characters: '/' player, '!' monster, 'D' diamond,
 #####
 #/D+#
 #####
-Only one level is stored. Board.txt is in the executable working directory,
-not resources. It is created by SAVE and loaded automatically at startup if it
+Only one level is stored. Board.txt is beside the executable,
+not resources. It is created beside the executable by SAVE and loaded at startup if it
 exists. This rectangular format is documented here and differs from exercise
 2's square-board header with a stone allowance.
 
-Other decisions
+Other notes
 Placing the player somewhere else clears the previous player. Clicking an
 occupied cell with another tool replaces it. SAVE is disabled until the board
 contains a player; a rejected save leaves the existing Board.txt unchanged.
@@ -67,5 +67,15 @@ accepts 1-100 rows and columns; very large boards become small on screen.
 Reachability of diamonds is the level creator's responsibility. The font and
 sprite image are both included in resources and copied alongside the build.
 
-Known bugs
+Optional play mode
+PLAY uses the current board without saving or modifying it. Arrow keys move
+one cell and Space advances a turn without moving. Escape returns to the
+editor. The original exercise 2 movement, monster rules, three lives, and
+scoring are reused for the editor's single rectangular stage. Since this
+file format has no stone quota, the number of stones on the board is used.
+Gifts are drawn but do not change the rules of exercise 2.
+include/digger/ and src/digger/: play snapshot and original game mechanics.
+The private course submission includes the required student details; this
+public source tree intentionally omits student IDs.
 
+Known bugs

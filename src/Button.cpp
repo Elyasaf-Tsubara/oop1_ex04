@@ -23,7 +23,7 @@ void Button::draw(sf::RenderTarget& target, const sf::Font& font,
 {
     const bool tool = symbol_ != '\0';
     const bool selected = tool && symbol_ == selectedTool;
-    const bool primary = !tool && title_ == "שמירת שלב";
+    const bool primary = !tool && (title_ == "שמירת שלב" || title_ == "שחק");
     if (tool) {
         const float center = x_ + width_ / 2.f;
         sf::CircleShape background(31.f);
