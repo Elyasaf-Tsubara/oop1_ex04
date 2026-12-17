@@ -73,7 +73,7 @@ one cell and Space advances a turn without moving. Escape returns to the
 editor. The original exercise 2 movement, monster rules, three lives, and
 scoring are reused for the editor's single rectangular stage. Since this
 file format has no stone quota, the number of stones on the board is used.
-Gifts are drawn but do not change the rules of exercise 2.
+The Digger removes gifts when stepping on them; gifts do not add points.
 include/digger/ and src/digger/: play snapshot and original game mechanics.
 The private course submission includes the required student details; this
 public source tree intentionally omits student IDs.
