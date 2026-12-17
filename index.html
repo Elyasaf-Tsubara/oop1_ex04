@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="אוספים יהלומים, מתחמקים מהמפלצות ובונים שלבים חדשים. משחק הדיגר של נתנאל ואליסף.">
+<title>דיגר | נתנאל ואליסף</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<main class="cabinet">
+  <header class="mast">
+    <div class="brand"><span class="brand-icon sprite gem" aria-hidden="true"></span><div><p class="eyebrow">המשחק של נתנאל ואליסף</p><h1>דיגר</h1></div></div>
+    <nav class="switch" aria-label="מצב">
+      <button id="play" class="gold" type="button" aria-pressed="true" disabled>שחק</button>
+      <button id="edit" type="button" aria-pressed="false" disabled>עורך שלבים</button>
+    </nav>
+  </header>
+  <div class="shell">
+    <section class="panel stage" aria-label="לוח המשחק">
+      <div class="stage-head"><div><p class="eyebrow" id="stage-label">שלב ראשון</p><h2 id="stage-title">מכרה היהלומים</h2></div><button type="button" id="restart" disabled>מחדש</button></div>
+      <div class="board-wrap"><div id="gift-toast" role="status" aria-live="polite" hidden></div>
+      <div id="viewport"><div id="board" aria-label="לוח המשחק"></div></div></div>
+      <p id="notice" role="status" aria-live="polite">המשחק נטען…</p>
+    </section>
+    <aside class="panel side">
+      <div id="play-side">
+        <h2>מצב משחק</h2>
+        <dl class="stats">
+          <div><dt>ניקוד</dt><dd id="score">0</dd></div>
+          <div><dt>חיים</dt><dd id="lives">3</dd></div>
+          <div><dt>יהלומים</dt><dd id="diamonds">0</dd></div>
+          <div><dt>אבנים</dt><dd id="stones">0</dd></div>
+        </dl>
+        <div class="pad" aria-label="מקשי תנועה">
+          <button class="up" data-move="0" type="button" aria-label="למעלה">▲</button>
+          <button class="left" data-move="2" type="button" aria-label="שמאלה">◀</button>
+          <button class="wait" data-move="4" type="button">המתן</button>
+          <button class="right" data-move="3" type="button" aria-label="ימינה">▶</button>
+          <button class="down" data-move="1" type="button" aria-label="למטה">▼</button>
+        </div>
+        <p class="tip play-tip"><span class="desktop-tip">זזים עם החצים. רווח מעביר תור.</span><span class="touch-tip">מחליקים על הלוח כדי לזוז.</span><span class="extra-tip"> אספו את כל היהלומים לפני שייגמרו החיים. במתנות מחכות הפתעות.</span></p>
+      </div>
+      <div id="edit-side" hidden>
+        <h2>ארגז כלים</h2>
+        <div id="tools" aria-label="כלי ציור"></div>
+        <form id="dimensions">
+          <label>שורות <input id="rows" type="number" min="1" max="100" required></label>
+          <label>עמודות <input id="columns" type="number" min="1" max="100" required></label>
+          <button type="submit">דף חלק</button>
+        </form>
+        <div class="files">
+          <button type="button" id="import">טען קובץ</button>
+          <button type="button" id="export">שמור קובץ</button>
+          <input id="file" type="file" accept=".txt,text/plain" hidden>
+        </div>
+        <p class="tip">בוחרים כלי ומציירים בלחיצה או בגרירה. מצב משחק משתמש בעותק של הלוח ולא מוחק את העריכה.</p>
+      </div>
+    </aside>
+  </div>
+  <footer>נתנאל ואליסף · דיגר ועורך שלבים</footer>
+</main>
+</body>
+</html>
