@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <stdexcept>
 #include <utility>
 
@@ -166,6 +167,14 @@ void Editor::run()
                                 sf::Style::Titlebar | sf::Style::Close);
         window.setFramerateLimit(60);
         bool requestNew = false;
+        bool dragging = false;
+        char dragSymbol = ' ';
+        sf::Vector2i lastDragPosition;
+        const auto onBoard = [this](sf::Vector2i point) {
+            return point.x >= left_ && point.y >= top_ &&
+                   point.x < left_ + board_.columns() * tile_ &&
+                   point.y < top_ + board_.rows() * tile_;
+        };
         std::vector<Button> buttons;
         const std::array<std::pair<char, const char*>, 6> tools = {{{'/', "PLAYER"},
             {'!', "MONSTER"}, {'D', "DIAMOND"}, {'#', "WALL"},
@@ -237,8 +246,32 @@ void Editor::run()
                                mouse->button == sf::Mouse::Button::Right) {
                         const char symbol = mouse->button == sf::Mouse::Button::Right ||
                                             selected_ == 'E' ? ' ' : selected_;
-                        editAt(mouse->position, symbol); // לחיצה על הלוח
+                        if (onBoard(mouse->position)) {
+                            dragging = true;
+                            dragSymbol = symbol;
+                            lastDragPosition = mouse->position;
+                            editAt(mouse->position, dragSymbol);
+                        }
                     }
+                }
+                if (const auto* mouse = event->getIf<sf::Event::MouseMoved>()) {
+                    if (dragging && !missingPlayerMessage_) {
+                        const sf::Vector2i end = mouse->position;
+                        const int dx = end.x - lastDragPosition.x;
+                        const int dy = end.y - lastDragPosition.y;
+                        const int steps = std::max(1, std::max(std::abs(dx), std::abs(dy)) /
+                                                        std::max(1, tile_ / 3));
+                        for (int i = 1; i <= steps; ++i) {
+                            const sf::Vector2i point(lastDragPosition.x + dx * i / steps,
+                                                     lastDragPosition.y + dy * i / steps);
+                            if (onBoard(point)) editAt(point, dragSymbol);
+                        }
+                        lastDragPosition = end;
+                    }
+                }
+                if (const auto* mouse = event->getIf<sf::Event::MouseButtonReleased>()) {
+                    if (mouse->button == sf::Mouse::Button::Left ||
+                        mouse->button == sf::Mouse::Button::Right) dragging = false;
                 }
             }
             if (!window.isOpen()) break;
