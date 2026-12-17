@@ -33,14 +33,9 @@ void drawText(sf::RenderTarget& target, const sf::Font& font,
     target.draw(text);
 }
 
-// SFML does not arrange right-to-left text; reverse these plain Hebrew labels.
 sf::String hebrew(const std::string& utf8)
 {
-    const sf::String characters = sf::String::fromUtf8(utf8.begin(), utf8.end());
-    sf::String visual;
-    for (std::size_t i = characters.getSize(); i > 0; --i)
-        visual += characters[i - 1];
-    return visual;
+    return sf::String::fromUtf8(utf8.begin(), utf8.end());
 }
 } // namespace
 
