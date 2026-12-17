@@ -10,6 +10,7 @@
 namespace {
 constexpr int toolbarHeight = 132;
 constexpr int footerHeight = 48;
+constexpr std::array<char, 7> toolOrder = {'/', '!', 'D', '#', '@', '+', 'E'};
 
 void drawBox(sf::RenderTarget& target, float x, float y, float width, float height,
              sf::Color color, sf::Color border = sf::Color::Transparent,
@@ -111,6 +112,13 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
                     static_cast<float>(tile_ - 2), static_cast<float>(tile_ - 2),
                     sf::Color::Transparent,
                     canEdit ? sf::Color(40, 168, 190) : sf::Color(206, 96, 96), 2.f);
+            // Show the selected object at the pointer before placing it.
+            if (selected_ != 'E') {
+                const float previewSize = static_cast<float>(std::max(24, tile_));
+                GameObject(selected_).draw(window, sprites_,
+                    mouse.x - previewSize / 2.f, mouse.y - previewSize / 2.f,
+                    previewSize);
+            }
         }
     }
 
@@ -187,6 +195,20 @@ void Editor::run()
                         else window.close();
                     }
                 }
+                if (const auto* wheel = event->getIf<sf::Event::MouseWheelScrolled>()) {
+                    if (!missingPlayerMessage_ && wheel->wheel == sf::Mouse::Wheel::Vertical &&
+                        wheel->delta != 0.f) {
+                        auto it = std::find(toolOrder.begin(), toolOrder.end(), selected_);
+                        int index = static_cast<int>(it - toolOrder.begin());
+                        if (index == static_cast<int>(toolOrder.size())) index = 0;
+                        const int direction = wheel->delta > 0.f ? -1 : 1;
+                        index = (index + direction + static_cast<int>(toolOrder.size())) %
+                                static_cast<int>(toolOrder.size());
+                        selected_ = toolOrder[static_cast<std::size_t>(index)];
+                        status_ = selected_ == 'E' ? "ERASE selected" :
+                                                        "Tool selected - click a tile";
+                    }
+                }
                 if (const auto* mouse = event->getIf<sf::Event::MouseButtonPressed>()) {
                     if (missingPlayerMessage_) {
                         const float center = width_ / 2.f;
@@ -210,8 +232,14 @@ void Editor::run()
                 }
             }
             if (!window.isOpen()) break;
+            const sf::Vector2i mouse = sf::Mouse::getPosition(window);
+            const bool overBoard = !missingPlayerMessage_ && selected_ != 'E' &&
+                mouse.x >= left_ && mouse.y >= top_ &&
+                mouse.x < left_ + board_.columns() * tile_ &&
+                mouse.y < top_ + board_.rows() * tile_;
+            window.setMouseCursorVisible(!overBoard);
             window.clear(sf::Color(217, 224, 226));
-            paint(window, sf::Mouse::getPosition(window), buttons);
+            paint(window, mouse, buttons);
             window.display();
         }
         if (!requestNew) return;
