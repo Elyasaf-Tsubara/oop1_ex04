@@ -113,7 +113,17 @@ void Editor::paint(sf::RenderWindow& window, sf::Vector2i mouse,
                     sf::Color::Transparent,
                     canEdit ? sf::Color(40, 168, 190) : sf::Color(206, 96, 96), 2.f);
             // Show the selected object at the pointer before placing it.
-            if (selected_ != 'E') {
+            if (selected_ == 'E') {
+                const float half = static_cast<float>(std::max(10, tile_ / 3));
+                const sf::Color red(220, 45, 55);
+                sf::VertexArray cross(sf::PrimitiveType::Lines, 4);
+                cross[0].position = {mouse.x - half, mouse.y - half};
+                cross[1].position = {mouse.x + half, mouse.y + half};
+                cross[2].position = {mouse.x + half, mouse.y - half};
+                cross[3].position = {mouse.x - half, mouse.y + half};
+                for (std::size_t i = 0; i < 4; ++i) cross[i].color = red;
+                window.draw(cross);
+            } else {
                 const float previewSize = static_cast<float>(std::max(24, tile_));
                 GameObject(selected_).draw(window, sprites_,
                     mouse.x - previewSize / 2.f, mouse.y - previewSize / 2.f,
@@ -233,7 +243,7 @@ void Editor::run()
             }
             if (!window.isOpen()) break;
             const sf::Vector2i mouse = sf::Mouse::getPosition(window);
-            const bool overBoard = !missingPlayerMessage_ && selected_ != 'E' &&
+            const bool overBoard = !missingPlayerMessage_ &&
                 mouse.x >= left_ && mouse.y >= top_ &&
                 mouse.x < left_ + board_.columns() * tile_ &&
                 mouse.y < top_ + board_.rows() * tile_;
