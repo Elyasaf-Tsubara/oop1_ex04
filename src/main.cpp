@@ -43,7 +43,7 @@ int main(int argc, char* argv[])
             Editor(Board(rows, columns), dir).run();
         }
     } catch (const std::exception& error) {
-        std::cerr << "שגיאה: " << error.what() << '\n';
+        std::cerr << "Error: " << error.what() << '\n';
         return 1;
     }
     return 0;
